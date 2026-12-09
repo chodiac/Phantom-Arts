@@ -230,13 +230,71 @@
       else video.addEventListener('loadedmetadata', () => { video.currentTime = t; }, { once: true });
     };
     const atEnd = () => freezeAt(Math.max(0, (video.duration || 0) - 0.04));
-    video.addEventListener('ended', () => { hasPlayedOnce = true; if (!landed) media.classList.add('is-idle'); });
+    video.addEventListener('ended', () => { hasPlayedOnce = true; if (!landed) { media.classList.add('is-idle'); fx.start(); } });
     video.addEventListener('loadeddata', () => { if (started && !hasPlayedOnce) play(); });
     new IntersectionObserver(([e]) => {
       if (!started || hasPlayedOnce) return;
       e.isIntersecting ? play() : video.pause();
     }, { threshold: 0.05 }).observe(media);
     heroVideoCtl = { start: () => { started = true; if (video.readyState >= 2) play(); } };
+
+
+    /* ---- idle backdrop: faint twinkling stars + the odd shooting star ---- */
+    const fx = (() => {
+      const cv = $('#heroFx');
+      if (!cv) return { start() {}, stop() {} };
+      const ctx = cv.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let raf = 0, w = 0, h = 0, stars = [], shots = [], last = 0, nextShot = 0;
+      const seed = () => {
+        stars = Array.from({ length: Math.round(w * h / 8500) }, () => ({
+          x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.1 + 0.25,
+          a: Math.random() * 0.55 + 0.25, s: Math.random() * 2 + 0.6, p: Math.random() * 6.28,
+        }));
+      };
+      const size = () => {
+        const cw = cv.clientWidth, ch = cv.clientHeight;
+        if (!cw || !ch) return false;
+        if (cw !== w || ch !== h) { w = cw; h = ch; cv.width = w * dpr; cv.height = h * dpr; seed(); }
+        return true;
+      };
+      const spawn = () => {
+        const ang = (200 + Math.random() * 20) * Math.PI / 180, sp = 620 + Math.random() * 380;
+        shots.push({
+          x: w * (0.35 + Math.random() * 0.8), y: -10 + Math.random() * h * 0.3,
+          vx: Math.cos(ang) * sp, vy: -Math.sin(ang) * sp, life: 0, max: 0.9 + Math.random() * 0.7,
+          len: 130 + Math.random() * 120,
+        });
+      };
+      const frame = t => {
+        raf = requestAnimationFrame(frame);
+        if (!size()) return;
+        const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        stars.forEach(s => {
+          ctx.fillStyle = 'rgba(190,205,255,' + (s.a * (0.55 + 0.45 * Math.sin(t / 1000 * s.s + s.p))).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+        });
+        if (t > nextShot) { spawn(); nextShot = t + 1500 + Math.random() * 2600; }
+        shots = shots.filter(s => s.life < s.max);
+        shots.forEach(s => {
+          s.life += dt; s.x += s.vx * dt; s.y += s.vy * dt;
+          const k = s.life / s.max, a = Math.sin(Math.PI * k);
+          const n = Math.hypot(s.vx, s.vy), tx = s.x - s.vx / n * s.len, ty = s.y - s.vy / n * s.len;
+          const g = ctx.createLinearGradient(s.x, s.y, tx, ty);
+          g.addColorStop(0, 'rgba(235,242,255,' + (0.9 * a).toFixed(3) + ')');
+          g.addColorStop(0.3, 'rgba(111,141,255,' + (0.45 * a).toFixed(3) + ')');
+          g.addColorStop(1, 'rgba(45,91,255,0)');
+          ctx.strokeStyle = g; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tx, ty); ctx.stroke();
+        });
+      };
+      return {
+        start() { if (!raf) { last = performance.now(); nextShot = last + 700; raf = requestAnimationFrame(frame); } },
+        stop() { cancelAnimationFrame(raf); raf = 0; shots = []; },
+      };
+    })();
 
     /* ---- geometry ---- */
     function measure() {
@@ -266,12 +324,12 @@
         slot.appendChild(media);
         media.classList.add('is-landed');
         media.style.width = media.style.height = media.style.transform = media.style.borderRadius = '';
-        if (hasPlayedOnce) { atEnd(); media.classList.remove('is-idle'); }
+        if (hasPlayedOnce) { atEnd(); media.classList.remove('is-idle'); fx.stop(); }
       } else if (p < 0.999 && landed) {
         landed = false;
         media.classList.remove('is-landed');
         document.body.insertBefore(media, document.body.firstChild);
-        if (hasPlayedOnce) media.classList.add('is-idle');
+        if (hasPlayedOnce) { media.classList.add('is-idle'); fx.start(); }
       }
       if (!landed) {
         media.style.width = lerp(start.w, end.w, sp) + 'px';

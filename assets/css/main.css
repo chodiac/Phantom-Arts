@@ -207,6 +207,7 @@ html.js-failed .ln__i{transform:none!important}
 .hero__lede{text-shadow:0 2px 20px rgba(0,0,0,.5);max-width:42ch;font-size:clamp(1rem,1.3vw,1.2rem);line-height:1.55;color:rgba(247,248,250,.84)}
 .hero__cta{display:flex;gap:12px;flex-wrap:wrap}
 .hero__foot{
+  max-width:var(--maxw);margin-inline:auto;width:100%;
   margin-top:clamp(26px,5vh,52px);padding-top:20px;border-top:1px solid var(--line);
   display:flex;justify-content:space-between;align-items:center;gap:20px;
   font:500 .7rem/1 var(--ff-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--smoke);
@@ -224,6 +225,8 @@ html.js-failed .ln__i{transform:none!important}
 }
 .hero-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;background:#0A1226;transition:opacity .8s var(--ease)}
 .hero-media.is-idle video{opacity:0}
+.hero-media__fx{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.4s var(--ease);pointer-events:none}
+.hero-media.is-idle .hero-media__fx{opacity:1}
 .hero-media::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:

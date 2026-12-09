@@ -230,8 +230,7 @@
       else video.addEventListener('loadedmetadata', () => { video.currentTime = t; }, { once: true });
     };
     const atEnd = () => freezeAt(Math.max(0, (video.duration || 0) - 0.04));
-    const atStart = () => freezeAt(0);
-    video.addEventListener('ended', () => { hasPlayedOnce = true; if (!landed) atStart(); });
+    video.addEventListener('ended', () => { hasPlayedOnce = true; if (!landed) media.classList.add('is-idle'); });
     video.addEventListener('loadeddata', () => { if (started && !hasPlayedOnce) play(); });
     new IntersectionObserver(([e]) => {
       if (!started || hasPlayedOnce) return;
@@ -267,12 +266,12 @@
         slot.appendChild(media);
         media.classList.add('is-landed');
         media.style.width = media.style.height = media.style.transform = media.style.borderRadius = '';
-        if (hasPlayedOnce) atEnd();
+        if (hasPlayedOnce) { atEnd(); media.classList.remove('is-idle'); }
       } else if (p < 0.999 && landed) {
         landed = false;
         media.classList.remove('is-landed');
         document.body.insertBefore(media, document.body.firstChild);
-        if (hasPlayedOnce) atStart();
+        if (hasPlayedOnce) media.classList.add('is-idle');
       }
       if (!landed) {
         media.style.width = lerp(start.w, end.w, sp) + 'px';
@@ -449,23 +448,34 @@
     const cards = $$('[data-wc]');
     if (!cards.length) return;
 
-    gsap.matchMedia().add('(min-width: 1001px)', () => {
-      cards.forEach((c, i) => {
-        const next = cards[i + 1];
-        if (!next) return;
-        const st = { trigger: next, start: 'top 92%', end: 'top 18%', scrub: true };
-        gsap.to(c, { scale: 0.93, ease: 'none', scrollTrigger: st });
-        gsap.to($('.wc__dim', c), { opacity: 0.6, ease: 'none', scrollTrigger: st });
-      });
-    });
-
     cards.forEach(c => {
-      const img = $('.wc__media > img', c);
+      const media = $('[data-wc-media]', c), img = $('.wc__shot', c), body = $('.wc__body', c);
+
+      // reveal: preview unmasks from the bottom, text follows
+      gsap.set(media, { clipPath: 'inset(0 0 100% 0)' });
+      gsap.set(body, { opacity: 0, y: 30 });
+      ST.create({
+        trigger: c, start: 'top 86%', once: true,
+        onEnter: () => {
+          gsap.to(media, { clipPath: 'inset(0 0 0% 0)', duration: 1.2, ease: 'power4.out', clearProps: 'clipPath' });
+          gsap.to(body, { opacity: 1, y: 0, duration: 1, ease: 'power3.out', delay: 0.25 });
+        },
+      });
+
+      // slow parallax inside the frame
       gsap.fromTo(img, { yPercent: -5 }, {
         yPercent: 5, ease: 'none',
         scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true },
       });
-      const media = $('[data-wc-media]', c);
+
+      // light follows the pointer
+      if (!isTouch) {
+        media.addEventListener('pointermove', e => {
+          const r = media.getBoundingClientRect();
+          media.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+          media.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+        });
+      }
       if (isTouch) media.addEventListener('click', () => media.classList.toggle('is-open'));
     });
   }
@@ -518,11 +528,21 @@
           body: JSON.stringify(data),
         });
         const out = await res.json().catch(() => ({}));
-        if (!res.ok || String(out.success) === 'false') throw new Error(out.message || res.status);
+        if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || ('HTTP ' + res.status));
         form.reset();
         say('Hvala! Upit je poslat - javljamo se u roku od dva radna dana.', 'is-ok');
       } catch (err) {
-        say('Slanje nije uspelo. Piši nam direktno na flowstate.srbija@gmail.com.', 'is-err');
+        // never lose an inquiry: offer the same text as a ready-to-send email
+        const body = 'Ime: ' + data.name + '\nFirma: ' + (data.company || '-') + '\nEmail: ' + data.email +
+          '\nTelefon: ' + (data.phone || '-') + '\nUsluga: ' + data.service +
+          '\n\n' + data.message;
+        const href = 'mailto:flowstate.srbija@gmail.com?subject=' + encodeURIComponent(data._subject) + '&body=' + encodeURIComponent(body);
+        notice.className = 'form__notice is-err';
+        notice.textContent = 'Slanje nije uspelo' + (err && err.message ? ' (' + err.message + ')' : '') + '. ';
+        const a = document.createElement('a');
+        a.href = href; a.textContent = 'Pošalji isti upit mejlom';
+        a.style.cssText = 'color:inherit;text-decoration:underline;font-weight:600';
+        notice.appendChild(a);
       } finally {
         btn.disabled = false;
       }

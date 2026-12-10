@@ -9,27 +9,43 @@
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="assets/brand/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />
-<meta name="theme-color" content="#080A0E" />
+<meta name="theme-color" content="#03040b" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="preconnect" href="https://api.fontshare.com" />
-<link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap" rel="stylesheet" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 
-<link rel="stylesheet" href="assets/css/main.css?v=100" />
-<link rel="stylesheet" href="assets/css/cenovnik.css?v=10" />
+<link rel="stylesheet" href="assets/css/space.css?v=1" />
+<link rel="stylesheet" href="assets/css/cenovnik-space.css?v=1" />
 </head>
 <body class="cen">
 
-<header class="cen-bar">
-  <div class="cen-bar__pill">
-    <a href="index.html" aria-label="FLOWSTATE - početna">
-      <img class="cen-bar__logo" src="assets/brand/flowstate-logo-horizontal.png" alt="FLOWSTATE" width="180" height="19" />
-    </a>
-    <a class="btn btn--line cen-bar__back" href="index.html#kontakt">← Nazad na sajt</a>
-  </div>
+<header class="bar" id="bar">
+  <a class="bar__logo" href="index.html" aria-label="FLOWSTATE - početak">
+    <img src="assets/brand/flowstate-logo-horizontal.png" alt="FLOWSTATE" width="169" height="18" />
+  </a>
+  <nav class="bar__nav" aria-label="Glavna navigacija">
+    <a href="index.html#o-nama">O nama</a>
+    <a href="index.html#radovi">Radovi</a>
+    <a href="index.html#usluge">Usluge</a>
+    <a href="index.html#proces">Proces</a>
+    <a href="index.html#kontakt">Kontakt</a>
+  </nav>
+  <button class="bar__menu" id="menuBtn" type="button" aria-label="Meni" aria-expanded="false" aria-controls="menu"><span class="bar__lines" aria-hidden="true"><i></i><i></i></span></button>
 </header>
+
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Mobilna navigacija">
+    <a href="index.html#o-nama">O nama</a>
+    <a href="index.html#radovi">Radovi</a>
+    <a href="index.html#usluge">Usluge</a>
+    <a href="index.html#proces">Proces</a>
+    <a href="index.html#kontakt">Kontakt</a>
+  </nav>
+  <p class="menu__foot"><a href="tel:+38163638616">+381 63 638 616</a><a href="mailto:flowstate.srbija@gmail.com">flowstate.srbija@gmail.com</a></p>
+</div>
 
 <main class="cen-wrap">
 
@@ -473,7 +489,10 @@
 
   <section class="cen-cta">
     <h2>Nisi siguran koji paket ti odgovara?</h2>
-    <a class="btn btn--fill btn--lg" href="index.html#kontakt">Zatraži ponudu <span class="btn__arr">↗</span></a>
+    <p class="cen-cta__btns">
+      <a class="btn btn--solid" href="index.html#kontakt"><span>Zatraži ponudu</span><i aria-hidden="true">→</i></a>
+      <a class="btn" href="index.html#radovi"><span>Pogledaj radove</span><i aria-hidden="true">↗</i></a>
+    </p>
   </section>
 
 </main>
@@ -489,6 +508,18 @@
   });
   var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('is-in'); io.unobserve(e.target); } }); },{rootMargin:'0px 0px -8% 0px',threshold:.08});
   document.querySelectorAll('.cen-cat').forEach(function(c){ io.observe(c); });
+})();
+</script>
+<script>
+(function(){
+  var menu=document.getElementById('menu'), btn=document.getElementById('menuBtn');
+  function close(){ if(menu.hidden) return; menu.hidden=true; btn.setAttribute('aria-expanded','false'); btn.setAttribute('aria-label','Meni'); document.body.style.overflow=''; }
+  btn.addEventListener('click',function(){
+    var open=menu.hidden; menu.hidden=!open; btn.setAttribute('aria-expanded',String(open)); btn.setAttribute('aria-label',open?'Zatvori meni':'Meni'); document.body.style.overflow=open?'hidden':'';
+    if(open) menu.querySelector('a').focus();
+  });
+  menu.addEventListener('click',function(e){ if(e.target.closest('a')) close(); });
+  addEventListener('keydown',function(e){ if(e.key==='Escape'&&!menu.hidden){ close(); btn.focus(); } });
 })();
 </script>
 </body>

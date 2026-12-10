@@ -317,8 +317,13 @@ let anchorKey = '';
 function anchorAbout() {
   const box = $('[data-orbit]'); if (!box || !space || !space.setAnchor || !stops.length) return;
   const R = box.getBoundingClientRect(), cy = R.top + scrollY + R.height / 2 - scrollTargetFor(1);
-  const nx = ((R.left + R.width / 2) / innerWidth) * 2 - 1, ny = 1 - (cy / innerHeight) * 2, key = nx.toFixed(3) + ny.toFixed(3);
-  if (key !== anchorKey) { anchorKey = key; space.setAnchor(1, nx, ny); }
+  const nx = ((R.left + R.width / 2) / innerWidth) * 2 - 1, ny = 1 - (cy / innerHeight) * 2;
+  // Usluge / Proces: on wide screens the content column is centred, so the jelly follows the heading column instead of a fixed % of the screen
+  const hs = $('.svc__head'), hp = $('.proc__head');
+  const x10 = hs ? ((hs.getBoundingClientRect().left + 150) / innerWidth) * 2 - 1 : -0.7;
+  const x11 = hp ? ((hp.getBoundingClientRect().left + hp.getBoundingClientRect().width / 2) / innerWidth) * 2 - 1 : -0.52;
+  const key = [nx, ny, x10, x11].map(v => v.toFixed(3)).join('|');
+  if (key !== anchorKey) { anchorKey = key; space.setAnchors({ 1: { x: nx, y: ny }, 10: { x: x10 }, 11: { x: x11 } }); }
 }
 
 /* ----------------------------------------------- Proces: the thread fills with scroll, steps ignite one by one */

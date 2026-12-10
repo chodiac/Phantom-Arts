@@ -427,11 +427,11 @@ export async function createSpace(canvas, { tier = 'high', onProgress = () => {}
     c = V(-3, 20, -34); l = V(0, 2, -92);
     // desktop: the jelly keeps the same place on screen (about 15% from the left, 59% from the top) whatever the window proportions
     const bx = -0.606 + 8.4 / (22 * tanV * 1.6), by = -0.294 + 2.6 / (22 * tanV);       // origin->screen bias, calibrated at 1440x900
-    K[10] = { c, l, j: jellyAt(c, l, 22, portrait ? 3.8 : (-0.70 - bx) * 22 * tanH, portrait ? 7.6 : (-0.18 - by) * 22 * tanV, { ry: 0.2, rz: 0.1, s: portrait ? 1.0 : 1.5 }) };
+    K[10] = { c, l, j: jellyAt(c, l, 22, portrait ? 3.8 : ((anchors[10] ? anchors[10].x : -0.70) - bx) * 22 * tanH, portrait ? 7.6 : (-0.18 - by) * 22 * tanV, { ry: 0.2, rz: 0.1, s: portrait ? 1.0 : 1.5 }) };
     // 11 about: far past the galaxy, jelly again in the distance linking back to the start
     c = V(2, 6, -86); l = V(0, 4, -150);
     // desktop: lower left, under the sticky heading of Proces (about 24% / 68% of the frame); phones: centred above the content
-    K[11] = { c, l, j: jellyAt(c, l, 38, portrait ? 0 : -0.52 * 38 * tanH, 5.2 + (portrait ? 0.37 : -0.78) * 38 * tanV, { ry: 5.6, s: portrait ? 2.4 : 4.0 }) };
+    K[11] = { c, l, j: jellyAt(c, l, 38, portrait ? 0 : (anchors[11] ? anchors[11].x : -0.52) * 38 * tanH, 5.2 + (portrait ? 0.37 : -0.78) * 38 * tanV, { ry: 5.6, s: portrait ? 2.4 : 4.0 }) };
     // 12 contact: open quiet space; jelly comes alongside, leaving the content area empty
     c = V(0, 4, -124); l = V(0, 4, -150);
     K[12] = { c, l, j: jellyAt(c, l, portrait ? 12 : 11, portrait ? -1.2 : 2.1, portrait ? 3.4 : -0.4, { ry: 0.9, s: portrait ? 1.2 : 1.35 }) };
@@ -615,6 +615,7 @@ export async function createSpace(canvas, { tier = 'high', onProgress = () => {}
     accentInfo: () => ({ target: state.accentTarget, color: state.accentColor.getHexString() }),   // QA
     setAccent(hex, amt) { if (hex != null) state.accentColor.set(hex); state.accentTarget = amt; },
     setAnchor(i, x, y) { anchors[i] = { x, y }; layoutKeys(); },
+    setAnchors(map) { Object.keys(map).forEach(k => { anchors[k] = map[k]; }); layoutKeys(); },
     jellyScreen() { tmpB.copy(jelly.position).project(camera); return { x: (tmpB.x * 0.5 + 0.5) * W, y: (-tmpB.y * 0.5 + 0.5) * H, visible: tmpB.z < 1 && Math.abs(tmpB.x) < 0.98 && Math.abs(tmpB.y) < 0.98 }; },
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, points: n, tier }),
     get portrait() { return portrait; },
